@@ -13,7 +13,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const redis = new Redis({ host: REDIS_HOST, port: 6379 });
+const redis = new Redis({ host: REDIS_HOST, port: 6379, lazyConnect: true });
 
 const kafka = new Kafka({
   clientId: 'concatenation-orchestrator',
@@ -187,4 +187,5 @@ async function init() {
   app.listen(PORT, () => console.log(`Orchestrator listening on port ${PORT}`));
 }
 
-init();
+if (require.main === module) init();
+module.exports = app;
