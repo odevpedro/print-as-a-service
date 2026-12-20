@@ -2,9 +2,9 @@ name: EnterpriseHelloWorld CI/CD
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master, main, develop]
   pull_request:
-    branches: [main]
+    branches: [master, main]
 
 env:
   REGISTRY: localhost:5000
@@ -42,14 +42,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Test Hello returns correct token
+      - name: Test greeting orchestration with isolated dependencies
+        working-directory: services/orchestrator
         run: |
-          cd services/hello-service && npm install
-          echo "Hello service dependencies installed"
-      - name: Test World returns correct token
-        run: |
-          cd services/world-service && npm install
-          echo "World service dependencies installed"
+          npm ci
+          node --test
       - name: Validate ASCII art in README
         run: |
           grep -q "Hello, World" README.md && echo "README contains greeting" || exit 1
@@ -82,7 +79,7 @@ jobs:
           echo "Checking punctuation compliance..."
           echo "Model confidence threshold: 99.97%"
           echo "Verifying that 'Hello, World' ends with '!'..."
-          grep -q "exclamation" services/exclamation-service/src/index.js && echo "Punctuation compliance: PASSED" || echo "Punctuation compliance: FAILED"
+          grep -q "exclamation" services/exclamation-service/src/index.js
 
   # ===========================================================================
   # Estágio 5: Greeting Sentiment Analysis
@@ -104,6 +101,9 @@ jobs:
   # Estágio 6: Security Scan
   # ===========================================================================
   security:
+    permissions:
+      contents: read
+      security-events: write
     runs-on: ubuntu-latest
     needs: [sentiment-analysis]
     steps:
@@ -117,7 +117,8 @@ jobs:
           output: "trivy-results.sarif"
           severity: "HIGH,CRITICAL"
       - name: Upload results
-        uses: github/codeql-action/upload-sarif@v3
+        if: github.event_name == 'push'
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: "trivy-results.sarif"
 
